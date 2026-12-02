@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-session_start();
+require_once dirname(__DIR__, 2) . '/includes/auth.php';
+require_role(['admin']);
 
 require_once dirname(__DIR__, 2) . '/config/database.php';
 
@@ -135,4 +136,3 @@ if ($method === 'POST') {
 
 </body>
 </html>
-
