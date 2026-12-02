@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/functions.php';
 
 if (is_logged_in()) {
     redirect_by_role(current_user()['role']);
@@ -11,52 +12,60 @@ if (is_logged_in()) {
 $error = $_SESSION['flash_error'] ?? null;
 $success = $_SESSION['flash_success'] ?? null;
 $oldEmail = $_SESSION['old_login_email'] ?? '';
+$csrfToken = ensure_csrf_token();
 unset($_SESSION['flash_error'], $_SESSION['flash_success'], $_SESSION['old_login_email']);
-
-if (file_exists(__DIR__ . '/includes/navbar.php')) {
-    require_once __DIR__ . '/includes/navbar.php';
-}
 ?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Eating Go</title>
+    <link rel="stylesheet" href="<?= htmlspecialchars(base_url('assets/css/style.css'), ENT_QUOTES, 'UTF-8') ?>">
+</head>
+<body>
+<?php require_once __DIR__ . '/includes/navbar.php'; ?>
 
-<main class="container py-5" style="max-width: 450px; margin: 2rem auto;">
-    <div class="card shadow-sm p-4">
-        <h2 class="mb-3">Login Eating Go</h2>
-        <p class="text-muted mb-4">Masuk menggunakan akun Anda untuk melanjutkan.</p>
+<main class="container auth-layout">
+    <section class="auth-card" aria-labelledby="login-title">
+        <h1 id="login-title" class="auth-title">Selamat datang kembali</h1>
+        <p class="auth-copy">Masuk untuk mengelola reservasi dan menemukan tempat favorit Anda.</p>
+        <p class="auth-helper">Lupa kata sandi? Hubungi administrator untuk mengatur ulang kata sandi akun.</p>
 
         <?php if ($error !== null): ?>
-            <div class="alert alert-danger" role="alert" style="color: #842029; background-color: #f8d7da; padding: 12px; border-radius: 6px; margin-bottom: 16px;">
-                <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
+            <div class="alert alert-danger" role="alert">
+                <?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?>
             </div>
         <?php endif; ?>
 
         <?php if ($success !== null): ?>
-            <div class="alert alert-success" role="alert" style="color: #0f5132; background-color: #d1e7dd; padding: 12px; border-radius: 6px; margin-bottom: 16px;">
-                <?= htmlspecialchars($success, ENT_QUOTES, 'UTF-8') ?>
+            <div class="alert alert-success" role="status">
+                <?= htmlspecialchars((string) $success, ENT_QUOTES, 'UTF-8') ?>
             </div>
         <?php endif; ?>
 
-        <form action="<?= htmlspecialchars(base_url('actions/login-process.php'), ENT_QUOTES, 'UTF-8') ?>" method="POST">
-            <div class="mb-3" style="margin-bottom: 12px;">
+        <form action="<?= htmlspecialchars(base_url('actions/login-process.php'), ENT_QUOTES, 'UTF-8') ?>" method="POST" class="auth-form">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+            <div class="form-group">
                 <label for="email" class="form-label">Email</label>
-                <input type="email" id="email" name="email" class="form-control" required autofocus
+                <input type="email" id="email" name="email" class="form-control" maxlength="191" autocomplete="email" required autofocus
                        value="<?= htmlspecialchars((string) $oldEmail, ENT_QUOTES, 'UTF-8') ?>">
             </div>
 
-            <div class="mb-3" style="margin-bottom: 16px;">
+            <div class="form-group">
                 <label for="password" class="form-label">Kata Sandi</label>
-                <input type="password" id="password" name="password" class="form-control" required>
+                <input type="password" id="password" name="password" class="form-control" autocomplete="current-password" required>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100" style="width: 100%; padding: 10px;">Masuk</button>
+            <button type="submit" class="btn btn-primary btn-block">Masuk</button>
         </form>
 
-        <p class="mt-3 text-center" style="margin-top: 16px; text-align: center;">
+        <p class="auth-footer">
             Belum punya akun? <a href="<?= htmlspecialchars(base_url('register.php'), ENT_QUOTES, 'UTF-8') ?>">Daftar sebagai Pelanggan</a>
         </p>
-    </div>
+    </section>
 </main>
 
-<?php
-if (file_exists(__DIR__ . '/includes/footer.php')) {
-    require_once __DIR__ . '/includes/footer.php';
-}
+<?php require_once __DIR__ . '/includes/footer.php'; ?>
+</body>
+</html>

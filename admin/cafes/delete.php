@@ -92,8 +92,8 @@ if ($method === 'POST') {
 
 <main class="container">
     <div class="form-card">
-        <h1 class="page-title" style="color: var(--danger); margin-bottom: 0.5rem;">Konfirmasi Hapus Kafe</h1>
-        <p class="page-subtitle" style="margin-bottom: 1.5rem;">
+        <h1 class="page-title confirmation-title">Konfirmasi Hapus Kafe</h1>
+        <p class="page-subtitle form-description">
             Apakah Anda yakin ingin menghapus kafe <strong><?= e($cafe['name']) ?></strong> (<?= e($cafe['city']) ?>)?
         </p>
 
@@ -108,10 +108,10 @@ if ($method === 'POST') {
             </div>
         <?php endif; ?>
 
-        <div style="background-color: var(--primary-light); padding: 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.5rem;">
+        <div class="confirmation-details">
             <p><strong>Nama:</strong> <?= e($cafe['name']) ?></p>
             <p><strong>Alamat:</strong> <?= e($cafe['address']) ?>, <?= e($cafe['city']) ?></p>
-            <p style="margin-top: 0.5rem; font-size: 0.88rem; color: var(--text-muted);">
+            <p class="confirmation-note">
                 <em>Catatan: Kafe ini akan dinonaktifkan dari daftar publik.</em>
             </p>
         </div>
@@ -120,7 +120,7 @@ if ($method === 'POST') {
             <input type="hidden" name="id" value="<?= e((string) $id) ?>">
             <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
 
-            <div class="form-actions" style="margin-top: 0;">
+            <div class="form-actions form-actions-compact">
                 <button type="submit" class="btn btn-danger">
                     🗑️ Ya, Hapus Kafe
                 </button>
