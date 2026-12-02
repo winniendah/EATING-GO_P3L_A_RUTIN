@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 session_start();
 
-require_once __DIR__ . '/config/database.php';
+require_once dirname(__DIR__, 2) . '/config/database.php';
 
 // Membuat token keamanan form
 if (empty($_SESSION['csrf_token'])) {
@@ -108,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $extension = $allowedMimeTypes[$mimeType];
                 $fileName = 'cafe_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
-                $uploadDir = __DIR__ . '/assets/uploads/cafes/';
+                $uploadDir = dirname(__DIR__, 2) . '/assets/uploads/cafes/';
 
                 if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
                     $errors[] = 'Gagal membuat folder penyimpanan foto.';
@@ -164,7 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
 
             // Redirect agar data tidak terkirim ulang ketika halaman direfresh
-            header('Location: cafes.php?created=1');
+            header('Location: ' . appUrl('pelanggan/cafes.php?created=1'));
             exit;
         } catch (PDOException $exception) {
             error_log('Create cafe failed: ' . $exception->getMessage());
@@ -180,11 +180,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tambah Kafe - Eating Go</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="<?= e(appUrl('assets/css/style.css')) ?>">
 </head>
 <body>
 
-<?php require_once __DIR__ . '/includes/navbar.php'; ?>
+<?php require_once dirname(__DIR__, 2) . '/includes/navbar.php'; ?>
 
 <main class="container">
     <div class="form-card">
@@ -202,7 +202,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <form action="create_cafe.php" method="POST" enctype="multipart/form-data">
+        <form action="<?= e(appUrl('admin/cafes/create.php')) ?>" method="POST" enctype="multipart/form-data">
 
             <input
                 type="hidden"
@@ -313,14 +313,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Simpan Kafe</button>
-                <a href="cafes.php" class="btn btn-secondary">Batal</a>
+                <a href="<?= e(appUrl('pelanggan/cafes.php')) ?>" class="btn btn-secondary">Batal</a>
             </div>
 
         </form>
     </div>
 </main>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require_once dirname(__DIR__, 2) . '/includes/footer.php'; ?>
 
 </body>
 </html>

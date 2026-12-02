@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/config/database.php';
+require_once dirname(__DIR__) . '/config/database.php';
 
 try {
     $statement = $pdo->prepare(
@@ -62,11 +62,11 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Kafe - Eating Go</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="<?= e(appUrl('assets/css/style.css')) ?>">
 </head>
 <body>
 
-<?php require_once __DIR__ . '/includes/navbar.php'; ?>
+<?php require_once dirname(__DIR__) . '/includes/navbar.php'; ?>
 
 <main class="container">
 
@@ -76,7 +76,7 @@ try {
             <p class="page-subtitle">Jelajahi dan temukan tempat nongkrong terbaik di Eating Go</p>
         </div>
         <div>
-            <a href="create_cafe.php" class="btn btn-primary">
+            <a href="<?= e(appUrl('admin/cafes/create.php')) ?>" class="btn btn-primary">
                 + Tambah Kafe
             </a>
         </div>
@@ -104,7 +104,7 @@ try {
 
         <div class="empty-state">
             <p>Belum ada kafe aktif yang tersedia saat ini.</p>
-            <a href="create_cafe.php" class="btn btn-primary">+ Tambah Kafe Pertama</a>
+            <a href="<?= e(appUrl('admin/cafes/create.php')) ?>" class="btn btn-primary">+ Tambah Kafe Pertama</a>
         </div>
 
     <?php else: ?>
@@ -118,7 +118,7 @@ try {
                     <div class="cafe-image-wrapper">
                         <?php if (!empty($cafe['image_url'])): ?>
                             <img
-                                src="<?= e($cafe['image_url']) ?>"
+                                src="<?= e(appImageUrl($cafe['image_url'])) ?>"
                                 alt="Foto <?= e($cafe['name']) ?>"
                                 class="cafe-image"
                                 loading="lazy"
@@ -156,11 +156,11 @@ try {
                         </div>
 
                         <div class="cafe-actions">
-                            <a href="update_cafe.php?id=<?= e((string) $cafe['id']) ?>" class="btn btn-outline btn-sm">
+                            <a href="<?= e(appUrl('admin/cafes/edit.php')) ?>?id=<?= e((string) $cafe['id']) ?>" class="btn btn-outline btn-sm">
                                 ✏️ Perbarui
                             </a>
 
-                            <form action="delete_cafe.php" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kafe <?= e(addslashes($cafe['name'])) ?>?');">
+                            <form action="<?= e(appUrl('admin/cafes/delete.php')) ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kafe <?= e(addslashes($cafe['name'])) ?>?');">
                                 <input type="hidden" name="id" value="<?= e((string) $cafe['id']) ?>">
                                 <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
                                 <button type="submit" class="btn btn-danger btn-sm">
@@ -180,7 +180,7 @@ try {
 
 </main>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require_once dirname(__DIR__) . '/includes/footer.php'; ?>
 
 </body>
 </html>

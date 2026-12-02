@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/app.php';
+
 $databaseHost = getenv('EATING_GO_DB_HOST') ?: '127.0.0.1';
 $databasePort = getenv('EATING_GO_DB_PORT') ?: '3306';
 $databaseName = getenv('EATING_GO_DB_NAME') ?: 'eating_go';

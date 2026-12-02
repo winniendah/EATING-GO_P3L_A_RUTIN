@@ -2,5 +2,7 @@
 
 declare(strict_types=1);
 
-header('Location: cafes.php');
+require_once __DIR__ . '/config/app.php';
+
+header('Location: ' . appUrl('pelanggan/cafes.php'));
 exit;
