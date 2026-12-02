@@ -189,8 +189,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <main class="container">
     <div class="form-card">
-        <h1 class="page-title" style="margin-bottom: 0.5rem;">Tambah Data Kafe</h1>
-        <p class="page-subtitle" style="margin-bottom: 1.5rem;">Silakan isi formulir di bawah ini untuk menambahkan kafe baru.</p>
+        <h1 class="page-title form-heading">Tambah Data Kafe</h1>
+        <p class="page-subtitle form-description">Silakan isi formulir di bawah ini untuk menambahkan kafe baru.</p>
 
         <?php if ($errors !== []): ?>
             <div class="alert alert-danger" role="alert">
@@ -305,12 +305,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     name="image"
                     accept="image/jpeg,image/png,image/webp,image/gif"
                 >
-                <small style="display: block; margin-top: 0.35rem; color: var(--text-muted); font-size: 0.85rem;">
+                <small class="form-help">
                     Format: JPG, PNG, WEBP, GIF (Maksimal 2MB). Opsional.
                 </small>
             </div>
 
-            <p style="font-size: 0.85rem; color: var(--text-muted);">* Wajib diisi.</p>
+            <p class="form-note">* Wajib diisi.</p>
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">Simpan Kafe</button>

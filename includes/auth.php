@@ -3,6 +3,15 @@
 declare(strict_types=1);
 
 if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || getenv('EATING_GO_SECURE_COOKIES') === '1',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 
@@ -13,11 +22,11 @@ if (session_status() === PHP_SESSION_NONE) {
 function base_url(string $path = ''): string
 {
     $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-    $scriptDir = dirname($scriptName);
+    $scriptDir = str_replace('\\', '/', dirname($scriptName));
 
     // Hapus akhiran subfolder modul untuk mendapatkan root proyek
-    $root = preg_replace('#/(actions|admin(?:/users|/cafes)?|karyawan|pelanggan)$#', '', $scriptDir);
-    $root = rtrim((string) $root, '/');
+    $root = preg_replace('#/(actions|admin(?:/(?:users|cafes|reports))?|karyawan|pelanggan)$#', '', $scriptDir);
+    $root = rtrim(str_replace('\\', '/', (string) $root), '/');
 
     return $root . '/' . ltrim($path, '/');
 }
@@ -97,7 +106,43 @@ function require_role(array $allowedRoles): void
 {
     require_login();
 
-    $userRole = $_SESSION['user']['role'] ?? '';
+    $userId = filter_var($_SESSION['user']['id'] ?? null, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    if ($userId === false) {
+        logout_user();
+        header('Location: ' . base_url('login.php'));
+        exit;
+    }
+
+    global $pdo;
+    require_once dirname(__DIR__) . '/config/database.php';
+
+    try {
+        $statement = $pdo->prepare(
+            'SELECT role, cafe_id
+             FROM users
+             WHERE id = :id'
+        );
+        $statement->execute(['id' => $userId]);
+        $databaseUser = $statement->fetch();
+    } catch (PDOException $exception) {
+        error_log('Role validation failed: ' . $exception->getMessage());
+        throw new RuntimeException('Izin akun tidak dapat diverifikasi.', 0, $exception);
+    }
+
+    if ($databaseUser === false) {
+        logout_user();
+        header('Location: ' . base_url('login.php'));
+        exit;
+    }
+
+    $_SESSION['user']['role'] = (string) $databaseUser['role'];
+    $_SESSION['user']['cafe_id'] = $databaseUser['cafe_id'] !== null
+        ? (int) $databaseUser['cafe_id']
+        : null;
+    $userRole = $_SESSION['user']['role'];
+
     if (!in_array($userRole, $allowedRoles, true)) {
         http_response_code(403);
         echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>403 Akses Ditolak</title></head><body>';

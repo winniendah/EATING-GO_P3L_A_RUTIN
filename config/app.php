@@ -33,12 +33,7 @@ function appImageUrl(?string $path): string
         return '';
     }
 
-    if (
-        str_starts_with($path, 'http://') ||
-        str_starts_with($path, 'https://') ||
-        str_starts_with($path, '//') ||
-        str_starts_with($path, 'data:')
-    ) {
+    if (preg_match('#^(?:https?:)?//#i', $path) || stripos($path, 'data:') === 0) {
         return $path;
     }
 
