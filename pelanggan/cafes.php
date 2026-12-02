@@ -161,6 +161,12 @@ try {
                             <?php endif; ?>
                         </div>
 
+                        <div class="cafe-actions">
+                            <a href="<?= e(base_url('pelanggan/cafe-detail.php')) ?>?id=<?= e((string) $cafe['id']) ?>" class="btn btn-primary btn-sm">
+                                Detail kafe &amp; reservasi
+                            </a>
+                        </div>
+
                         <?php if ($isAdmin): ?>
                             <div class="cafe-actions">
                                 <a href="<?= e(appUrl('admin/cafes/edit.php')) ?>?id=<?= e((string) $cafe['id']) ?>" class="btn btn-outline btn-sm">
