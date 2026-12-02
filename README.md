@@ -34,4 +34,6 @@ sesuai perkembangan proyek.
 
 Fitur pengelolaan kafe yang sudah tersedia berada di `pelanggan/cafes.php` dan `admin/cafes/`. Halaman pengelolaan kafe menggunakan koneksi database di `config/database.php`; skema dan data contoh tersedia di folder `database/`.
 
-Folder pelanggan, admin pengguna, karyawan, autentikasi, dan reservasi sudah disiapkan sebagai kerangka. Halaman kerangka yang belum memiliki implementasi akan menampilkan status bahwa fiturnya belum tersedia.
+Pelanggan dapat melihat detail kafe dan kapasitas meja, memeriksa ketersediaan berdasarkan jadwal serta jumlah tamu, membuat reservasi, dan melihat riwayatnya. Pemesanan menggunakan durasi 1–4 jam dan status awal `menunggu`; sistem menolak meja dengan kapasitas tidak sesuai, jadwal di luar jam operasional, dan waktu yang bertabrakan dengan reservasi aktif.
+
+Reservasi memerlukan akun pelanggan yang sudah login. Skema basis data dan akun contoh tersedia di folder `database/`.
