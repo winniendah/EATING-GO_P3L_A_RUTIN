@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/includes/auth.php';
 require_once dirname(__DIR__) . '/config/database.php';
+
+$currentUser = current_user();
+$isAdmin = ($currentUser['role'] ?? null) === 'admin';
 
 try {
     $statement = $pdo->prepare(
@@ -34,8 +38,6 @@ function formatTime(?string $time): string
 
     return date('H:i', strtotime($time));
 }
-
-session_start();
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -75,11 +77,13 @@ try {
             <h1 class="page-title">Daftar Kafe</h1>
             <p class="page-subtitle">Jelajahi dan temukan tempat nongkrong terbaik di Eating Go</p>
         </div>
-        <div>
-            <a href="<?= e(appUrl('admin/cafes/create.php')) ?>" class="btn btn-primary">
-                + Tambah Kafe
-            </a>
-        </div>
+        <?php if ($isAdmin): ?>
+            <div>
+                <a href="<?= e(appUrl('admin/cafes/create.php')) ?>" class="btn btn-primary">
+                    + Tambah Kafe
+                </a>
+            </div>
+        <?php endif; ?>
     </div>
 
     <?php if (isset($_GET['created']) && $_GET['created'] === '1'): ?>
@@ -104,7 +108,9 @@ try {
 
         <div class="empty-state">
             <p>Belum ada kafe aktif yang tersedia saat ini.</p>
-            <a href="<?= e(appUrl('admin/cafes/create.php')) ?>" class="btn btn-primary">+ Tambah Kafe Pertama</a>
+            <?php if ($isAdmin): ?>
+                <a href="<?= e(appUrl('admin/cafes/create.php')) ?>" class="btn btn-primary">+ Tambah Kafe Pertama</a>
+            <?php endif; ?>
         </div>
 
     <?php else: ?>
@@ -155,19 +161,21 @@ try {
                             <?php endif; ?>
                         </div>
 
-                        <div class="cafe-actions">
-                            <a href="<?= e(appUrl('admin/cafes/edit.php')) ?>?id=<?= e((string) $cafe['id']) ?>" class="btn btn-outline btn-sm">
-                                ✏️ Perbarui
-                            </a>
+                        <?php if ($isAdmin): ?>
+                            <div class="cafe-actions">
+                                <a href="<?= e(appUrl('admin/cafes/edit.php')) ?>?id=<?= e((string) $cafe['id']) ?>" class="btn btn-outline btn-sm">
+                                    ✏️ Perbarui
+                                </a>
 
-                            <form action="<?= e(appUrl('admin/cafes/delete.php')) ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kafe <?= e(addslashes($cafe['name'])) ?>?');">
-                                <input type="hidden" name="id" value="<?= e((string) $cafe['id']) ?>">
-                                <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
-                                <button type="submit" class="btn btn-danger btn-sm">
-                                    🗑️ Hapus
-                                </button>
-                            </form>
-                        </div>
+                                <form action="<?= e(appUrl('admin/cafes/delete.php')) ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kafe <?= e(addslashes($cafe['name'])) ?>?');">
+                                    <input type="hidden" name="id" value="<?= e((string) $cafe['id']) ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        🗑️ Hapus
+                                    </button>
+                                </form>
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                 </article>
