@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 session_start();
 
-require_once __DIR__ . '/config/database.php';
+require_once dirname(__DIR__, 2) . '/config/database.php';
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -26,7 +26,7 @@ $id = filter_var($idValue, FILTER_VALIDATE_INT, [
 ]);
 
 if ($id === false) {
-    header('Location: cafes.php');
+    header('Location: ' . appUrl('pelanggan/cafes.php'));
     exit;
 }
 
@@ -44,7 +44,7 @@ try {
 }
 
 if ($cafe === false) {
-    header('Location: cafes.php');
+    header('Location: ' . appUrl('pelanggan/cafes.php'));
     exit;
 }
 
@@ -67,7 +67,7 @@ if ($method === 'POST') {
                 'id' => $id,
             ]);
 
-            header('Location: cafes.php?deleted=1');
+            header('Location: ' . appUrl('pelanggan/cafes.php?deleted=1'));
             exit;
         } catch (PDOException $exception) {
             error_log('Delete cafe failed: ' . $exception->getMessage());
@@ -83,11 +83,11 @@ if ($method === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hapus Kafe - Eating Go</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="<?= e(appUrl('assets/css/style.css')) ?>">
 </head>
 <body>
 
-<?php require_once __DIR__ . '/includes/navbar.php'; ?>
+<?php require_once dirname(__DIR__, 2) . '/includes/navbar.php'; ?>
 
 <main class="container">
     <div class="form-card">
@@ -115,7 +115,7 @@ if ($method === 'POST') {
             </p>
         </div>
 
-        <form action="delete_cafe.php" method="POST">
+        <form action="<?= e(appUrl('admin/cafes/delete.php')) ?>" method="POST">
             <input type="hidden" name="id" value="<?= e((string) $id) ?>">
             <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
 
@@ -123,7 +123,7 @@ if ($method === 'POST') {
                 <button type="submit" class="btn btn-danger">
                     🗑️ Ya, Hapus Kafe
                 </button>
-                <a href="cafes.php" class="btn btn-secondary">
+                <a href="<?= e(appUrl('pelanggan/cafes.php')) ?>" class="btn btn-secondary">
                     Batal
                 </a>
             </div>
@@ -131,7 +131,7 @@ if ($method === 'POST') {
     </div>
 </main>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require_once dirname(__DIR__, 2) . '/includes/footer.php'; ?>
 
 </body>
 </html>

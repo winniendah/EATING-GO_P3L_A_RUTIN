@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 session_start();
 
-require_once __DIR__ . '/config/database.php';
+require_once dirname(__DIR__, 2) . '/config/database.php';
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -118,9 +118,9 @@ if ($method === 'POST' && $cafe !== null) {
         if (
             $currentImageUrl !== '' &&
             str_starts_with($currentImageUrl, 'assets/uploads/cafes/') &&
-            file_exists(__DIR__ . '/' . $currentImageUrl)
+            file_exists(dirname(__DIR__, 2) . '/' . $currentImageUrl)
         ) {
-            unlink(__DIR__ . '/' . $currentImageUrl);
+            unlink(dirname(__DIR__, 2) . '/' . $currentImageUrl);
         }
         $finalImagePath = null;
     }
@@ -149,7 +149,7 @@ if ($method === 'POST' && $cafe !== null) {
             } else {
                 $extension = $allowedMimeTypes[$mimeType];
                 $fileName = 'cafe_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
-                $uploadDir = __DIR__ . '/assets/uploads/cafes/';
+                $uploadDir = dirname(__DIR__, 2) . '/assets/uploads/cafes/';
 
                 if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
                     $errors[] = 'Gagal membuat folder penyimpanan foto.';
@@ -160,9 +160,9 @@ if ($method === 'POST' && $cafe !== null) {
                     if (
                         $currentImageUrl !== '' &&
                         str_starts_with($currentImageUrl, 'assets/uploads/cafes/') &&
-                        file_exists(__DIR__ . '/' . $currentImageUrl)
+                        file_exists(dirname(__DIR__, 2) . '/' . $currentImageUrl)
                     ) {
-                        unlink(__DIR__ . '/' . $currentImageUrl);
+                        unlink(dirname(__DIR__, 2) . '/' . $currentImageUrl);
                     }
 
                     $finalImagePath = 'assets/uploads/cafes/' . $fileName;
@@ -201,7 +201,7 @@ if ($method === 'POST' && $cafe !== null) {
                 'id' => $id,
             ]);
 
-            header('Location: cafes.php?updated=1');
+            header('Location: ' . appUrl('pelanggan/cafes.php?updated=1'));
             exit;
         } catch (PDOException $exception) {
             error_log('Update cafe failed: ' . $exception->getMessage());
@@ -217,11 +217,11 @@ if ($method === 'POST' && $cafe !== null) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Perbarui Kafe - Eating Go</title>
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="<?= e(appUrl('assets/css/style.css')) ?>">
 </head>
 <body>
 
-<?php require_once __DIR__ . '/includes/navbar.php'; ?>
+<?php require_once dirname(__DIR__, 2) . '/includes/navbar.php'; ?>
 
 <main class="container">
     <div class="form-card">
@@ -240,7 +240,7 @@ if ($method === 'POST' && $cafe !== null) {
         <?php endif; ?>
 
         <?php if ($cafe !== null): ?>
-            <form action="update_cafe.php" method="POST" enctype="multipart/form-data">
+            <form action="<?= e(appUrl('admin/cafes/edit.php')) ?>" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="id" value="<?= e((string) $id) ?>">
                 <input
                     type="hidden"
@@ -292,7 +292,7 @@ if ($method === 'POST' && $cafe !== null) {
                     <?php if (!empty($currentImageUrl)): ?>
                         <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem;">
                             <img
-                                src="<?= e($currentImageUrl) ?>"
+                                src="<?= e(appImageUrl($currentImageUrl)) ?>"
                                 alt="Foto saat ini"
                                 style="width: 90px; height: 90px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-color);"
                             >
@@ -320,19 +320,19 @@ if ($method === 'POST' && $cafe !== null) {
 
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-                    <a href="cafes.php" class="btn btn-secondary">Batal</a>
+                    <a href="<?= e(appUrl('pelanggan/cafes.php')) ?>" class="btn btn-secondary">Batal</a>
                 </div>
             </form>
         <?php else: ?>
             <div class="empty-state">
                 <p>Data kafe tidak dapat ditampilkan karena tidak ditemukan atau ID tidak valid.</p>
-                <a href="cafes.php" class="btn btn-primary">Kembali ke Daftar Kafe</a>
+                <a href="<?= e(appUrl('pelanggan/cafes.php')) ?>" class="btn btn-primary">Kembali ke Daftar Kafe</a>
             </div>
         <?php endif; ?>
     </div>
 </main>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require_once dirname(__DIR__, 2) . '/includes/footer.php'; ?>
 
 </body>
 </html>

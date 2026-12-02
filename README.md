@@ -29,3 +29,9 @@ Eating Go adalah platform berbasis web untuk pencarian lokasi kafe dan reservasi
 ## Catatan
 Petunjuk instalasi dan penggunaan akan diperbarui
 sesuai perkembangan proyek.
+
+## Struktur Aplikasi
+
+Fitur pengelolaan kafe yang sudah tersedia berada di `pelanggan/cafes.php` dan `admin/cafes/`. Halaman pengelolaan kafe menggunakan koneksi database di `config/database.php`; skema dan data contoh tersedia di folder `database/`.
+
+Folder pelanggan, admin pengguna, karyawan, autentikasi, dan reservasi sudah disiapkan sebagai kerangka. Halaman kerangka yang belum memiliki implementasi akan menampilkan status bahwa fiturnya belum tersedia.
