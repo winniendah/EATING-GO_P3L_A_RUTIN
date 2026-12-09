@@ -18,9 +18,11 @@ $csrfToken = ensure_csrf_token();
         </a>
 
         <ul class="nav-links">
-            <li>
-                <a href="<?= htmlspecialchars(appUrl('pelanggan/cafes.php'), ENT_QUOTES, 'UTF-8') ?>" class="nav-link">Daftar Kafe</a>
-            </li>
+            <?php if ($role !== 'karyawan'): ?>
+                <li>
+                    <a href="<?= htmlspecialchars(appUrl('pelanggan/cafes.php'), ENT_QUOTES, 'UTF-8') ?>" class="nav-link">Daftar Kafe</a>
+                </li>
+            <?php endif; ?>
 
             <?php if ($role === 'admin'): ?>
                 <li>

@@ -14,6 +14,7 @@ function e(?string $value): string
 
 $cafeId = require_employee_cafe_id($pdo);
 $csrfToken = ensure_csrf_token();
+$isEditing = request_string($_GET, 'edit') === '1';
 $flashSuccess = $_SESSION['flash_success'] ?? null;
 $flashError = $_SESSION['flash_error'] ?? null;
 unset($_SESSION['flash_success'], $_SESSION['flash_error']);
@@ -50,7 +51,7 @@ if ($cafe === false) {
     <div class="page-header">
         <div>
             <h1 class="page-title">Profil Kafe</h1>
-            <p class="page-subtitle">Perbarui informasi kafe yang terhubung dengan akun Anda.</p>
+            <p class="page-subtitle"><?= $isEditing ? 'Perbarui informasi kafe yang terhubung dengan akun Anda.' : 'Informasi kafe yang terhubung dengan akun Anda.' ?></p>
         </div>
         <a href="<?= e(base_url('karyawan/index.php')) ?>" class="btn btn-outline">Kembali ke dashboard</a>
     </div>
@@ -62,48 +63,83 @@ if ($cafe === false) {
         <div class="alert alert-danger" role="alert"><?= e((string) $flashError) ?></div>
     <?php endif; ?>
 
-    <form action="<?= e(base_url('actions/cafe-process.php')) ?>" method="POST" class="form-card">
-        <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-        <div class="form-group">
-            <label for="name">Nama kafe *</label>
-            <input id="name" name="name" type="text" maxlength="150" value="<?= e($cafe['name']) ?>" required>
-        </div>
-        <div class="form-group">
-            <label for="description">Deskripsi</label>
-            <textarea id="description" name="description" rows="4" maxlength="65535"><?= e($cafe['description']) ?></textarea>
-        </div>
-        <div class="form-group">
-            <label for="image_url">URL foto kafe (opsional)</label>
-            <input id="image_url" name="image_url" type="text" maxlength="500" value="<?= e($cafe['image_url']) ?>" placeholder="https://... atau assets/uploads/cafes/nama-file.jpg">
-        </div>
-        <div class="form-group">
-            <label for="address">Alamat *</label>
-            <textarea id="address" name="address" rows="2" maxlength="255" required><?= e($cafe['address']) ?></textarea>
-        </div>
-        <div class="form-row">
+    <?php if ($isEditing): ?>
+        <form action="<?= e(base_url('actions/cafe-process.php')) ?>" method="POST" class="form-card">
+            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <div class="form-group">
-                <label for="city">Kota *</label>
-                <input id="city" name="city" type="text" maxlength="100" value="<?= e($cafe['city']) ?>" required>
+                <label for="name">Nama kafe *</label>
+                <input id="name" name="name" type="text" maxlength="150" value="<?= e($cafe['name']) ?>" required>
             </div>
             <div class="form-group">
-                <label for="phone">Telepon</label>
-                <input id="phone" name="phone" type="tel" maxlength="20" value="<?= e($cafe['phone']) ?>">
-            </div>
-        </div>
-        <div class="form-row">
-            <div class="form-group">
-                <label for="opening_time">Jam buka *</label>
-                <input id="opening_time" name="opening_time" type="time" value="<?= e(substr($cafe['opening_time'], 0, 5)) ?>" required>
+                <label for="description">Deskripsi</label>
+                <textarea id="description" name="description" rows="4" maxlength="65535"><?= e($cafe['description']) ?></textarea>
             </div>
             <div class="form-group">
-                <label for="closing_time">Jam tutup *</label>
-                <input id="closing_time" name="closing_time" type="time" value="<?= e(substr($cafe['closing_time'], 0, 5)) ?>" required>
+                <label for="image_url">URL foto kafe (opsional)</label>
+                <input id="image_url" name="image_url" type="text" maxlength="500" value="<?= e($cafe['image_url']) ?>" placeholder="https://... atau assets/uploads/cafes/nama-file.jpg">
             </div>
-        </div>
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Simpan profil</button>
-        </div>
-    </form>
+            <div class="form-group">
+                <label for="address">Alamat *</label>
+                <textarea id="address" name="address" rows="2" maxlength="255" required><?= e($cafe['address']) ?></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="city">Kota *</label>
+                    <input id="city" name="city" type="text" maxlength="100" value="<?= e($cafe['city']) ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="phone">Telepon</label>
+                    <input id="phone" name="phone" type="tel" maxlength="20" value="<?= e($cafe['phone']) ?>">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="opening_time">Jam buka *</label>
+                    <input id="opening_time" name="opening_time" type="time" value="<?= e(substr($cafe['opening_time'], 0, 5)) ?>" required>
+                </div>
+                <div class="form-group">
+                    <label for="closing_time">Jam tutup *</label>
+                    <input id="closing_time" name="closing_time" type="time" value="<?= e(substr($cafe['closing_time'], 0, 5)) ?>" required>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Simpan profil</button>
+                <a href="<?= e(base_url('karyawan/cafe-profile.php')) ?>" class="btn btn-outline">Batal</a>
+            </div>
+        </form>
+    <?php else: ?>
+        <section class="profile-card" aria-label="Informasi profil kafe">
+            <div class="profile-image">
+                <?php if (!empty($cafe['image_url'])): ?>
+                    <img src="<?= e(appImageUrl($cafe['image_url'])) ?>" alt="Foto <?= e($cafe['name']) ?>">
+                <?php else: ?>
+                    <span aria-hidden="true">☕</span>
+                    <p>Foto kafe belum ditambahkan</p>
+                <?php endif; ?>
+            </div>
+            <div class="profile-content">
+                <div>
+                    <p class="profile-eyebrow">Profil usaha</p>
+                    <h2 class="profile-name"><?= e($cafe['name']) ?></h2>
+                    <p class="profile-location"><?= e($cafe['address']) ?>, <?= e($cafe['city']) ?></p>
+                </div>
+                <p class="profile-description"><?= nl2br(e($cafe['description'] ?: 'Belum ada deskripsi untuk kafe ini.')) ?></p>
+                <dl class="profile-details">
+                    <div>
+                        <dt>Jam operasional</dt>
+                        <dd><?= e(substr($cafe['opening_time'], 0, 5)) ?>–<?= e(substr($cafe['closing_time'], 0, 5)) ?></dd>
+                    </div>
+                    <div>
+                        <dt>Telepon</dt>
+                        <dd><?= e($cafe['phone'] ?: 'Belum tersedia') ?></dd>
+                    </div>
+                </dl>
+                <div class="profile-actions">
+                    <a href="<?= e(base_url('karyawan/cafe-profile.php?edit=1')) ?>" class="btn btn-primary">Edit profil kafe</a>
+                </div>
+            </div>
+        </section>
+    <?php endif; ?>
 </main>
 <?php require_once dirname(__DIR__) . '/includes/footer.php'; ?>
 </body>

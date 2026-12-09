@@ -787,6 +787,106 @@ input[type="radio"] {
     margin-top: 2.25rem;
 }
 
+.profile-card {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.4fr);
+    max-width: 1000px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-md);
+}
+
+.profile-image {
+    display: flex;
+    min-height: 340px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    overflow: hidden;
+    color: var(--primary);
+    background: linear-gradient(145deg, #f4ebe7, #e7d7ce);
+    font-size: 3rem;
+}
+
+.profile-image img {
+    width: 100%;
+    height: 100%;
+    min-height: 340px;
+    object-fit: cover;
+}
+
+.profile-image p {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.profile-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    padding: clamp(1.4rem, 4vw, 2.25rem);
+}
+
+.profile-eyebrow {
+    margin-bottom: 0.35rem;
+    color: var(--primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.profile-name {
+    margin-bottom: 0.35rem;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    line-height: 1.2;
+}
+
+.profile-location,
+.profile-description {
+    color: var(--text-muted);
+}
+
+.profile-details {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: 0.8rem;
+    margin-top: auto;
+}
+
+.profile-details > div {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: #fcf8f5;
+}
+
+.profile-details dt {
+    margin-bottom: 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.profile-details dd {
+    color: var(--text-main);
+    font-weight: 700;
+}
+
+.profile-actions {
+    display: flex;
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
 .summary-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
@@ -1027,6 +1127,16 @@ input[type="radio"] {
 
     .seat-edit-form {
         grid-template-columns: 1fr;
+    }
+
+    .profile-card {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-image,
+    .profile-image img {
+        min-height: 220px;
+        max-height: 280px;
     }
 }
 
