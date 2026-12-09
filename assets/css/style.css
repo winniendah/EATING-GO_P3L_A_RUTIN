@@ -819,7 +819,23 @@ input[type="radio"] {
     object-fit: cover;
 }
 
+.profile-image-empty {
+    min-height: 210px;
+}
+
+.profile-image-empty span {
+    display: grid;
+    width: 76px;
+    height: 76px;
+    place-items: center;
+    border: 1px solid rgba(141, 91, 76, 0.16);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.62);
+    box-shadow: var(--shadow-sm);
+}
+
 .profile-image p {
+    margin: 0;
     color: var(--text-muted);
     font-size: 0.9rem;
 }
@@ -1137,6 +1153,10 @@ input[type="radio"] {
     .profile-image img {
         min-height: 220px;
         max-height: 280px;
+    }
+
+    .profile-image-empty {
+        min-height: 170px;
     }
 }
 

@@ -15,6 +15,7 @@ function e(?string $value): string
 $cafeId = require_employee_cafe_id($pdo);
 $csrfToken = ensure_csrf_token();
 $isEditing = request_string($_GET, 'edit') === '1';
+$styleVersion = (string) filemtime(dirname(__DIR__) . '/assets/css/style.css');
 $flashSuccess = $_SESSION['flash_success'] ?? null;
 $flashError = $_SESSION['flash_error'] ?? null;
 unset($_SESSION['flash_success'], $_SESSION['flash_error']);
@@ -43,7 +44,7 @@ if ($cafe === false) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profil Kafe - Eating Go</title>
-    <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=' . $styleVersion)) ?>">
 </head>
 <body>
 <?php require_once dirname(__DIR__) . '/includes/navbar.php'; ?>
@@ -109,7 +110,7 @@ if ($cafe === false) {
         </form>
     <?php else: ?>
         <section class="profile-card" aria-label="Informasi profil kafe">
-            <div class="profile-image">
+            <div class="profile-image <?= empty($cafe['image_url']) ? 'profile-image-empty' : '' ?>">
                 <?php if (!empty($cafe['image_url'])): ?>
                     <img src="<?= e(appImageUrl($cafe['image_url'])) ?>" alt="Foto <?= e($cafe['name']) ?>">
                 <?php else: ?>
