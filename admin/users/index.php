@@ -17,12 +17,25 @@ function e(?string $value): string
 }
 
 try {
-    $stmt = $pdo->query(
+    $totalUsers = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+    $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    $page = $page === false ? 1 : $page;
+    $pageSize = 25;
+    $totalPages = max(1, (int) ceil($totalUsers / $pageSize));
+    $page = min($page, $totalPages);
+    $offset = ($page - 1) * $pageSize;
+    $stmt = $pdo->prepare(
         'SELECT u.id, u.name, u.email, u.phone, u.role, u.cafe_id, c.name AS cafe_name
          FROM users u
          LEFT JOIN cafes c ON u.cafe_id = c.id
-         ORDER BY FIELD(u.role, "admin", "karyawan", "pelanggan"), u.name ASC'
+         ORDER BY FIELD(u.role, "admin", "karyawan", "pelanggan"), u.name ASC
+         LIMIT :page_size OFFSET :offset'
     );
+    $stmt->bindValue(':page_size', $pageSize, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
     $users = $stmt->fetchAll();
 } catch (PDOException $exception) {
     error_log('User list query failed: ' . $exception->getMessage());
@@ -81,45 +94,58 @@ $currentUser = current_user();
             <a href="<?= e(base_url('admin/users/create.php')) ?>" class="btn btn-primary">+ Tambah Akun Pertama</a>
         </div>
     <?php else: ?>
-        <div style="overflow-x: auto; background: #fff; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
-            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+        <div class="table-responsive">
+            <table class="data-table">
                 <thead>
-                    <tr style="border-bottom: 2px solid #eee;">
-                        <th style="padding: 12px;">Nama</th>
-                        <th style="padding: 12px;">Email</th>
-                        <th style="padding: 12px;">Telepon</th>
-                        <th style="padding: 12px;">Role</th>
-                        <th style="padding: 12px;">Penempatan Kafe</th>
-                        <th style="padding: 12px;">Aksi</th>
+                    <tr>
+                        <th>Nama</th>
+                        <th>Email</th>
+                        <th>Telepon</th>
+                        <th>Role</th>
+                        <th>Penempatan Kafe</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($users as $u): ?>
-                        <tr style="border-bottom: 1px solid #f0f0f0;">
-                            <td style="padding: 12px; font-weight: 600;"><?= e($u['name']) ?></td>
-                            <td style="padding: 12px;"><?= e($u['email']) ?></td>
-                            <td style="padding: 12px;"><?= e($u['phone'] ?: '-') ?></td>
-                            <td style="padding: 12px; text-transform: capitalize;"><?= e($u['role']) ?></td>
-                            <td style="padding: 12px;"><?= e($u['cafe_name'] ?: '-') ?></td>
-                            <td style="padding: 12px; display: flex; gap: 8px; align-items: center;">
+                        <tr>
+                            <td><strong><?= e($u['name']) ?></strong></td>
+                            <td><?= e($u['email']) ?></td>
+                            <td><?= e($u['phone'] ?: '-') ?></td>
+                            <td><span class="status-badge"><?= e(ucfirst($u['role'])) ?></span></td>
+                            <td><?= e($u['cafe_name'] ?: '-') ?></td>
+                            <td>
+                                <div class="table-actions">
                                 <a href="<?= e(base_url('admin/users/edit.php')) ?>?id=<?= e((string) $u['id']) ?>" class="btn btn-outline btn-sm">
                                     ✏️ Edit
                                 </a>
 
                                 <?php if ((int) $u['id'] !== (int) ($currentUser['id'] ?? 0)): ?>
-                                    <form action="<?= e(base_url('admin/users/delete.php')) ?>" method="POST" style="margin: 0;"
+                                    <form action="<?= e(base_url('admin/users/delete.php')) ?>" method="POST"
                                           onsubmit="return confirm('Yakin ingin menghapus akun <?= e(addslashes($u['name'])) ?>?');">
                                         <input type="hidden" name="id" value="<?= e((string) $u['id']) ?>">
                                         <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
                                         <button type="submit" class="btn btn-danger btn-sm">🗑️ Hapus</button>
                                     </form>
                                 <?php endif; ?>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
+        <?php if ($totalPages > 1): ?>
+            <nav class="form-actions pagination" aria-label="Navigasi halaman akun">
+                <?php if ($page > 1): ?>
+                    <a class="btn btn-outline" href="<?= e(base_url('admin/users/index.php')) ?>?page=<?= e((string) ($page - 1)) ?>">Sebelumnya</a>
+                <?php endif; ?>
+                <span>Halaman <?= e((string) $page) ?> dari <?= e((string) $totalPages) ?> (<?= e((string) $totalUsers) ?> akun)</span>
+                <?php if ($page < $totalPages): ?>
+                    <a class="btn btn-outline" href="<?= e(base_url('admin/users/index.php')) ?>?page=<?= e((string) ($page + 1)) ?>">Berikutnya</a>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
     <?php endif; ?>
 
 </main>

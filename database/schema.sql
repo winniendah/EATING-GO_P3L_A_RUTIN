@@ -83,4 +83,15 @@ CREATE TABLE IF NOT EXISTS reservations (
         ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS login_attempts (
+    email_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    ip_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    attempt_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    window_started_at DATETIME NOT NULL,
+    locked_until DATETIME NULL,
+    PRIMARY KEY (email_hash, ip_hash),
+    KEY idx_login_attempts_locked_until (locked_until),
+    KEY idx_login_attempts_window_started (window_started_at)
+) ENGINE=InnoDB;
+
 -- Check table capacity and overlapping reservation times in the application.

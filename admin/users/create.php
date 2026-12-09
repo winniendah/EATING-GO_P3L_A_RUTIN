@@ -45,12 +45,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Nama, email, dan kata sandi wajib diisi.';
     }
 
-    if ($old['email'] !== '' && !filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
-        $errors[] = 'Format email tidak valid.';
+    if ($old['name'] !== '' && mb_strlen($old['name']) > 150) {
+        $errors[] = 'Nama maksimal 150 karakter.';
     }
 
-    if (strlen($password) < 6) {
-        $errors[] = 'Kata sandi minimal 6 karakter.';
+    if ($old['email'] !== '' && (!filter_var($old['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($old['email']) > 191)) {
+        $errors[] = 'Format email tidak valid atau terlalu panjang.';
+    }
+
+    if ($old['phone'] !== '' && mb_strlen($old['phone']) > 20) {
+        $errors[] = 'Nomor telepon maksimal 20 karakter.';
+    }
+
+    if (strlen($password) < 8) {
+        $errors[] = 'Kata sandi minimal 8 karakter.';
     }
 
     if (!in_array($old['role'], ['admin', 'karyawan', 'pelanggan'], true)) {
@@ -63,33 +71,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Karyawan wajib ditempatkan pada salah satu kafe.';
         } else {
             $cafeIdValue = (int) $old['cafe_id'];
+            $cafeCheck = $pdo->prepare('SELECT id FROM cafes WHERE id = :id');
+            $cafeCheck->execute(['id' => $cafeIdValue]);
+            if ($cafeCheck->fetchColumn() === false) {
+                $errors[] = 'Kafe yang dipilih tidak ditemukan.';
+            }
         }
     }
 
     if ($errors === []) {
-        $checkStmt = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
-        $checkStmt->execute(['email' => $old['email']]);
-        if ($checkStmt->fetch()) {
-            $errors[] = 'Email sudah digunakan oleh akun lain.';
+        try {
+            $checkStmt = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+            $checkStmt->execute(['email' => $old['email']]);
+            if ($checkStmt->fetch()) {
+                $errors[] = 'Email sudah digunakan oleh akun lain.';
+            } else {
+                $insertStmt = $pdo->prepare(
+                    'INSERT INTO users (cafe_id, name, email, password_hash, phone, role)
+                     VALUES (:cafe_id, :name, :email, :password_hash, :phone, :role)'
+                );
+                $insertStmt->execute([
+                    'cafe_id'       => $cafeIdValue,
+                    'name'          => $old['name'],
+                    'email'         => $old['email'],
+                    'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+                    'phone'         => $old['phone'] !== '' ? $old['phone'] : null,
+                    'role'          => $old['role'],
+                ]);
+
+                header('Location: ' . base_url('admin/users/index.php?created=1'));
+                exit;
+            }
+        } catch (PDOException $exception) {
+            if ($exception->getCode() === '23000') {
+                $errors[] = 'Email sudah digunakan oleh akun lain.';
+            } else {
+                error_log('Create user failed: ' . $exception->getMessage());
+                $errors[] = 'Akun gagal disimpan. Silakan coba kembali.';
+            }
         }
-    }
-
-    if ($errors === []) {
-        $insertStmt = $pdo->prepare(
-            'INSERT INTO users (cafe_id, name, email, password_hash, phone, role)
-             VALUES (:cafe_id, :name, :email, :password_hash, :phone, :role)'
-        );
-        $insertStmt->execute([
-            'cafe_id'       => $cafeIdValue,
-            'name'          => $old['name'],
-            'email'         => $old['email'],
-            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-            'phone'         => $old['phone'] !== '' ? $old['phone'] : null,
-            'role'          => $old['role'],
-        ]);
-
-        header('Location: ' . base_url('admin/users/index.php?created=1'));
-        exit;
     }
 }
 ?>
@@ -105,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <?php require_once dirname(__DIR__, 2) . '/includes/navbar.php'; ?>
 
-<main class="container" style="max-width: 600px;">
+<main class="container">
     <div class="page-header">
         <div>
             <h1 class="page-title">Tambah Akun Pengguna</h1>
@@ -116,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <?php if ($errors !== []): ?>
         <div class="alert alert-danger" role="alert">
-            <ul style="margin: 0; padding-left: 1.25rem;">
+            <ul>
                 <?php foreach ($errors as $err): ?>
                     <li><?= e($err) ?></li>
                 <?php endforeach; ?>
@@ -124,41 +144,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     <?php endif; ?>
 
-    <form method="POST" style="background: #fff; padding: 1.5rem; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);">
+    <form method="POST" class="form-card">
         <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
 
-        <div style="margin-bottom: 1rem;">
-            <label for="name" style="display: block; font-weight: 600; margin-bottom: 6px;">Nama Lengkap *</label>
-            <input type="text" id="name" name="name" required value="<?= e($old['name']) ?>" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px;">
+        <div class="form-group">
+            <label for="name">Nama Lengkap *</label>
+            <input type="text" id="name" name="name" maxlength="150" required value="<?= e($old['name']) ?>">
         </div>
 
-        <div style="margin-bottom: 1rem;">
-            <label for="email" style="display: block; font-weight: 600; margin-bottom: 6px;">Email *</label>
-            <input type="email" id="email" name="email" required value="<?= e($old['email']) ?>" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px;">
+        <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" name="email" maxlength="191" required value="<?= e($old['email']) ?>">
         </div>
 
-        <div style="margin-bottom: 1rem;">
-            <label for="phone" style="display: block; font-weight: 600; margin-bottom: 6px;">Nomor Telepon</label>
-            <input type="text" id="phone" name="phone" value="<?= e($old['phone']) ?>" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px;">
+        <div class="form-group">
+            <label for="phone">Nomor Telepon</label>
+            <input type="text" id="phone" name="phone" maxlength="20" value="<?= e($old['phone']) ?>">
         </div>
 
-        <div style="margin-bottom: 1rem;">
-            <label for="password" style="display: block; font-weight: 600; margin-bottom: 6px;">Kata Sandi (Min. 6 Karakter) *</label>
-            <input type="password" id="password" name="password" minlength="6" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px;">
+        <div class="form-group">
+            <label for="password">Kata Sandi (Min. 8 Karakter) *</label>
+            <input type="password" id="password" name="password" minlength="8" required>
         </div>
 
-        <div style="margin-bottom: 1rem;">
-            <label for="role" style="display: block; font-weight: 600; margin-bottom: 6px;">Role Akun *</label>
-            <select id="role" name="role" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px;">
+        <div class="form-group">
+            <label for="role">Role Akun *</label>
+            <select id="role" name="role" required>
                 <option value="karyawan" <?= $old['role'] === 'karyawan' ? 'selected' : '' ?>>Karyawan</option>
                 <option value="admin" <?= $old['role'] === 'admin' ? 'selected' : '' ?>>Admin</option>
                 <option value="pelanggan" <?= $old['role'] === 'pelanggan' ? 'selected' : '' ?>>Pelanggan</option>
             </select>
         </div>
 
-        <div style="margin-bottom: 1.5rem;">
-            <label for="cafe_id" style="display: block; font-weight: 600; margin-bottom: 6px;">Penempatan Kafe (Wajib jika Role = Karyawan)</label>
-            <select id="cafe_id" name="cafe_id" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px;">
+        <div class="form-group">
+            <label for="cafe_id">Penempatan Kafe (Wajib jika Role = Karyawan)</label>
+            <select id="cafe_id" name="cafe_id">
                 <option value="">-- Tidak terikat kafe (Admin / Pelanggan) --</option>
                 <?php foreach ($cafes as $cafe): ?>
                     <option value="<?= e((string) $cafe['id']) ?>" <?= $old['cafe_id'] === (string) $cafe['id'] ? 'selected' : '' ?>>
@@ -168,7 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </select>
         </div>
 
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Simpan Akun</button>
+        <button type="submit" class="btn btn-primary btn-block">Simpan Akun</button>
     </form>
 </main>
 

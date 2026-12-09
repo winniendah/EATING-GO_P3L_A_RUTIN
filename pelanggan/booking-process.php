@@ -1,4 +1,3 @@
 <?php
 
-http_response_code(501);
-exit('Proses reservasi belum diimplementasikan.');
+require_once dirname(__DIR__) . '/actions/booking-process.php';
