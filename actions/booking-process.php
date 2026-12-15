@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/auth.php';
+require_once dirname(__DIR__) . '/includes/functions.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
 require_role(['pelanggan']);
@@ -20,6 +21,9 @@ function redirectToBooking(array $values, string $error, string $notes = ''): vo
         'table_id' => $values['table_id'] ?? '',
         'check_availability' => '1',
     ]);
+    if (!empty($values['reservation_id'])) {
+        $query .= '&' . http_build_query(['reservation_id' => $values['reservation_id']]);
+    }
     header('Location: ' . base_url('pelanggan/booking.php') . '?' . $query);
     exit;
 }
@@ -36,6 +40,7 @@ $values = [
     'duration' => trim((string) ($_POST['duration'] ?? '')),
     'guest_count' => trim((string) ($_POST['guest_count'] ?? '')),
     'table_id' => trim((string) ($_POST['table_id'] ?? '')),
+    'reservation_id' => trim((string) ($_POST['reservation_id'] ?? '')),
 ];
 $notes = trim((string) ($_POST['notes'] ?? ''));
 
@@ -58,6 +63,11 @@ $guestCount = filter_var($values['guest_count'], FILTER_VALIDATE_INT, [
 $duration = filter_var($values['duration'], FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1, 'max_range' => 4],
 ]);
+$reservationId = $values['reservation_id'] === ''
+    ? null
+    : filter_var($values['reservation_id'], FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
 $date = DateTime::createFromFormat('!Y-m-d', $values['date']);
 $time = DateTime::createFromFormat('!H:i', $values['start_time']);
 
@@ -72,6 +82,9 @@ if ($guestCount === false) {
 }
 if ($duration === false) {
     redirectToBooking($values, 'Durasi reservasi harus antara 1 sampai 4 jam.', $notes);
+}
+if ($reservationId === false) {
+    redirectToBooking($values, 'ID reservasi tidak valid.', $notes);
 }
 if ($date === false || $date->format('Y-m-d') !== $values['date']) {
     redirectToBooking($values, 'Tanggal reservasi tidak valid.', $notes);
@@ -98,6 +111,28 @@ if (
 
 try {
     $pdo->beginTransaction();
+    $user = current_user();
+    if ($reservationId !== null) {
+        $existingReservationStatement = $pdo->prepare(
+            'SELECT status, reservation_date, start_time
+             FROM reservations
+             WHERE id = :reservation_id AND user_id = :user_id
+             FOR UPDATE'
+        );
+        $existingReservationStatement->execute([
+            'reservation_id' => $reservationId,
+            'user_id' => (int) $user['id'],
+        ]);
+        $existingReservation = $existingReservationStatement->fetch();
+        if (
+            $existingReservation === false ||
+            !in_array($existingReservation['status'], ['menunggu', 'dikonfirmasi'], true) ||
+            new DateTime($existingReservation['reservation_date'] . ' ' . $existingReservation['start_time']) <= new DateTime()
+        ) {
+            $pdo->rollBack();
+            redirectToBooking($values, 'Reservasi ini tidak dapat diubah.', $notes);
+        }
+    }
 
     $tableStatement = $pdo->prepare(
         'SELECT ct.id, ct.capacity, c.opening_time, c.closing_time
@@ -132,6 +167,7 @@ try {
         redirectToBooking($values, 'Jadwal reservasi harus berada dalam jam operasional kafe.', $notes);
     }
 
+    $excludeReservationSql = $reservationId === null ? '' : ' AND id <> :exclude_reservation_id';
     $conflictStatement = $pdo->prepare(
         'SELECT id
          FROM reservations
@@ -140,41 +176,72 @@ try {
            AND status IN (\'menunggu\', \'dikonfirmasi\')
            AND start_time < :end_time
            AND end_time > :start_time
+           ' . $excludeReservationSql . '
          LIMIT 1
          FOR UPDATE'
     );
-    $conflictStatement->execute([
+    $conflictParameters = [
         'table_id' => $tableId,
         'reservation_date' => $reservationDate,
         'end_time' => $endTime,
         'start_time' => $startTime,
-    ]);
+    ];
+    if ($reservationId !== null) {
+        $conflictParameters['exclude_reservation_id'] = $reservationId;
+    }
+    $conflictStatement->execute($conflictParameters);
 
     if ($conflictStatement->fetchColumn() !== false) {
         $pdo->rollBack();
         redirectToBooking($values, 'Meja sudah dipesan pada jadwal tersebut. Silakan pilih waktu atau meja lain.', $notes);
     }
 
-    $user = current_user();
-    $reservationStatement = $pdo->prepare(
-        'INSERT INTO reservations
-            (user_id, cafe_table_id, reservation_date, start_time, end_time, guest_count, status, notes)
-         VALUES
-            (:user_id, :table_id, :reservation_date, :start_time, :end_time, :guest_count, :status, :notes)'
-    );
-    $reservationStatement->execute([
-        'user_id' => (int) $user['id'],
-        'table_id' => $tableId,
-        'reservation_date' => $reservationDate,
-        'start_time' => $startTime,
-        'end_time' => $endTime,
-        'guest_count' => $guestCount,
-        'status' => 'menunggu',
-        'notes' => $notes === '' ? null : $notes,
-    ]);
+    if ($reservationId === null) {
+        $reservationStatement = $pdo->prepare(
+            'INSERT INTO reservations
+                (user_id, cafe_table_id, reservation_date, start_time, end_time, guest_count, status, notes)
+             VALUES
+                (:user_id, :table_id, :reservation_date, :start_time, :end_time, :guest_count, :status, :notes)'
+        );
+        $reservationStatement->execute([
+            'user_id' => (int) $user['id'],
+            'table_id' => $tableId,
+            'reservation_date' => $reservationDate,
+            'start_time' => $startTime,
+            'end_time' => $endTime,
+            'guest_count' => $guestCount,
+            'status' => 'menunggu',
+            'notes' => $notes === '' ? null : $notes,
+        ]);
+        $successMessage = 'Reservasi berhasil dibuat dan menunggu konfirmasi kafe.';
+    } else {
+        $reservationStatement = $pdo->prepare(
+            'UPDATE reservations
+             SET cafe_table_id = :table_id,
+                 reservation_date = :reservation_date,
+                 start_time = :start_time,
+                 end_time = :end_time,
+                 guest_count = :guest_count,
+                 status = :status,
+                 notes = :notes
+             WHERE id = :id AND user_id = :user_id'
+        );
+        $reservationStatement->execute([
+            'table_id' => $tableId,
+            'reservation_date' => $reservationDate,
+            'start_time' => $startTime,
+            'end_time' => $endTime,
+            'guest_count' => $guestCount,
+            'status' => 'menunggu',
+            'notes' => $notes === '' ? null : $notes,
+            'id' => $reservationId,
+            'user_id' => (int) $user['id'],
+        ]);
+        $successMessage = 'Perubahan berhasil disimpan dan menunggu konfirmasi ulang dari kafe.';
+    }
 
     $pdo->commit();
-    $_SESSION['flash_success'] = 'Reservasi berhasil dibuat dan menunggu konfirmasi kafe.';
+    $_SESSION['flash_success'] = $successMessage;
     header('Location: ' . base_url('pelanggan/booking-history.php'));
     exit;
 } catch (PDOException $exception) {

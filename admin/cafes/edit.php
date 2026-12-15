@@ -226,8 +226,8 @@ if ($method === 'POST' && $cafe !== null) {
 
 <main class="container">
     <div class="form-card">
-        <h1 class="page-title" style="margin-bottom: 0.5rem;">Perbarui Data Kafe</h1>
-        <p class="page-subtitle" style="margin-bottom: 1.5rem;">Ubah informasi detail kafe yang dipilih.</p>
+        <h1 class="page-title form-heading">Perbarui Data Kafe</h1>
+        <p class="page-subtitle form-description">Ubah informasi detail kafe yang dipilih.</p>
 
         <?php if ($errors !== []): ?>
             <div class="alert alert-danger" role="alert">
@@ -291,15 +291,14 @@ if ($method === 'POST' && $cafe !== null) {
                 <div class="form-group">
                     <label for="image">Foto Kafe</label>
                     <?php if (!empty($currentImageUrl)): ?>
-                        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem;">
+                        <div class="image-preview">
                             <img
                                 src="<?= e(appImageUrl($currentImageUrl)) ?>"
                                 alt="Foto saat ini"
-                                style="width: 90px; height: 90px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-color);"
                             >
                             <div>
-                                <span style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 0.35rem;">Foto saat ini</span>
-                                <label style="font-size: 0.85rem; color: var(--danger); cursor: pointer; display: flex; align-items: center; gap: 0.35rem;">
+                                <span class="form-help">Foto saat ini</span>
+                                <label class="image-remove-label">
                                     <input type="checkbox" name="remove_image" value="1">
                                     Hapus foto saat ini
                                 </label>
@@ -312,12 +311,12 @@ if ($method === 'POST' && $cafe !== null) {
                         name="image"
                         accept="image/jpeg,image/png,image/webp,image/gif"
                     >
-                    <small style="display: block; margin-top: 0.35rem; color: var(--text-muted); font-size: 0.85rem;">
+                    <small class="form-help">
                         Pilih file baru jika ingin mengganti foto (JPG, PNG, WEBP, GIF, Maksimal 2MB).
                     </small>
                 </div>
 
-                <p style="font-size: 0.85rem; color: var(--text-muted);">* Wajib diisi.</p>
+                <p class="form-note">* Wajib diisi.</p>
 
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary">Simpan Perubahan</button>

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/auth.php';
+require_once dirname(__DIR__) . '/includes/functions.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
 require_role(['pelanggan']);
@@ -16,7 +17,42 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-$cafeId = filter_var($_GET['cafe_id'] ?? null, FILTER_VALIDATE_INT, [
+$reservationId = null;
+$editReservation = null;
+$reservationIdValue = request_string($_GET, 'reservation_id');
+if ($reservationIdValue !== '') {
+    $reservationId = filter_var($reservationIdValue, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1],
+    ]);
+    if ($reservationId === false) {
+        header('Location: ' . base_url('pelanggan/booking-history.php'));
+        exit;
+    }
+
+    $editStatement = $pdo->prepare(
+        'SELECT r.id, r.reservation_date, r.start_time, r.end_time,
+                r.guest_count, r.status, r.notes, ct.id AS table_id, ct.cafe_id
+         FROM reservations r
+         INNER JOIN cafe_tables ct ON ct.id = r.cafe_table_id
+         WHERE r.id = :reservation_id AND r.user_id = :user_id'
+    );
+    $editStatement->execute([
+        'reservation_id' => $reservationId,
+        'user_id' => (int) current_user()['id'],
+    ]);
+    $editReservation = $editStatement->fetch();
+    if (
+        $editReservation === false ||
+        !in_array($editReservation['status'], ['menunggu', 'dikonfirmasi'], true) ||
+        new DateTime($editReservation['reservation_date'] . ' ' . $editReservation['start_time']) <= new DateTime()
+    ) {
+        $_SESSION['flash_error'] = 'Reservasi ini tidak dapat diubah.';
+        header('Location: ' . base_url('pelanggan/booking-history.php'));
+        exit;
+    }
+}
+
+$cafeId = filter_var($editReservation['cafe_id'] ?? $_GET['cafe_id'] ?? null, FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1],
 ]);
 if ($cafeId === false) {
@@ -42,16 +78,19 @@ if ($cafe === false) {
     exit('Kafe tidak ditemukan atau sedang tidak aktif.');
 }
 
-$defaultDate = date('Y-m-d', strtotime('+1 day'));
+$defaultDate = $editReservation['reservation_date'] ?? date('Y-m-d', strtotime('+1 day'));
 $date = trim((string) ($_GET['date'] ?? $defaultDate));
-$startTime = trim((string) ($_GET['start_time'] ?? substr($cafe['opening_time'], 0, 5)));
-$durationValue = trim((string) ($_GET['duration'] ?? '2'));
-$guestCountValue = trim((string) ($_GET['guest_count'] ?? '2'));
-$selectedTableId = trim((string) ($_GET['table_id'] ?? ''));
+$defaultDuration = $editReservation !== null
+    ? (string) max(1, min(4, (int) ((strtotime($editReservation['end_time']) - strtotime($editReservation['start_time'])) / 3600)))
+    : '2';
+$startTime = trim((string) ($_GET['start_time'] ?? substr($editReservation['start_time'] ?? $cafe['opening_time'], 0, 5)));
+$durationValue = trim((string) ($_GET['duration'] ?? $defaultDuration));
+$guestCountValue = trim((string) ($_GET['guest_count'] ?? $editReservation['guest_count'] ?? '2'));
+$selectedTableId = trim((string) ($_GET['table_id'] ?? $editReservation['table_id'] ?? ''));
 $checkAvailability = isset($_GET['check_availability']);
 $flashError = $_SESSION['flash_error'] ?? null;
 $flashSuccess = $_SESSION['flash_success'] ?? null;
-$oldNotes = (string) ($_SESSION['old_booking_notes'] ?? '');
+$oldNotes = (string) ($_SESSION['old_booking_notes'] ?? ($editReservation['notes'] ?? ''));
 unset($_SESSION['flash_error'], $_SESSION['flash_success'], $_SESSION['old_booking_notes']);
 
 $dateObject = DateTime::createFromFormat('!Y-m-d', $date);
@@ -97,6 +136,17 @@ if ($checkAvailability) {
             $errors[] = 'Jadwal reservasi harus berada dalam jam operasional kafe.';
         } else {
             try {
+                $excludeReservationSql = $reservationId === null ? '' : ' AND r.id <> :exclude_reservation_id';
+                $availabilityParameters = [
+                    'cafe_id' => $cafeId,
+                    'guest_count' => $guestCount,
+                    'reservation_date' => $date,
+                    'end_time' => $endValue,
+                    'start_time' => $startValue,
+                ];
+                if ($reservationId !== null) {
+                    $availabilityParameters['exclude_reservation_id'] = $reservationId;
+                }
                 $availableStatement = $pdo->prepare(
                     'SELECT ct.id, ct.table_code, ct.capacity
                      FROM cafe_tables ct
@@ -110,16 +160,11 @@ if ($checkAvailability) {
                              AND r.status IN (\'menunggu\', \'dikonfirmasi\')
                              AND r.start_time < :end_time
                              AND r.end_time > :start_time
+                             ' . $excludeReservationSql . '
                        )
                      ORDER BY ct.capacity ASC, ct.table_code ASC'
                 );
-                $availableStatement->execute([
-                    'cafe_id' => $cafeId,
-                    'guest_count' => $guestCount,
-                    'reservation_date' => $date,
-                    'end_time' => $endValue,
-                    'start_time' => $startValue,
-                ]);
+                $availableStatement->execute($availabilityParameters);
                 $availableTables = $availableStatement->fetchAll();
             } catch (PDOException $exception) {
                 error_log('Available tables query failed: ' . $exception->getMessage());
@@ -145,7 +190,7 @@ $today = date('Y-m-d');
 <main class="container">
     <div class="page-header">
         <div>
-            <h1 class="page-title">Reservasi meja</h1>
+            <h1 class="page-title"><?= $reservationId === null ? 'Reservasi meja' : 'Ubah reservasi' ?></h1>
             <p class="page-subtitle"><?= e($cafe['name']) ?> — <?= e($cafe['address']) ?>, <?= e($cafe['city']) ?></p>
         </div>
         <a href="<?= e(base_url('pelanggan/cafe-detail.php')) ?>?id=<?= e((string) $cafe['id']) ?>" class="btn btn-outline">Detail kafe</a>
@@ -163,8 +208,11 @@ $today = date('Y-m-d');
         </div>
     <?php endif; ?>
 
-    <form action="<?= e(base_url('pelanggan/booking.php')) ?>" method="GET" class="form-card">
+    <form action="<?= e(base_url('pelanggan/booking.php')) ?>" method="GET" class="form-card booking-search">
         <input type="hidden" name="cafe_id" value="<?= e((string) $cafe['id']) ?>">
+        <?php if ($reservationId !== null): ?>
+            <input type="hidden" name="reservation_id" value="<?= e((string) $reservationId) ?>">
+        <?php endif; ?>
         <div class="form-row">
             <div class="form-group">
                 <label for="date">Tanggal</label>
@@ -195,12 +243,15 @@ $today = date('Y-m-d');
     </form>
 
     <?php if ($checkAvailability && $errors === []): ?>
-        <form action="<?= e(base_url('actions/booking-process.php')) ?>" method="POST" class="form-card" style="margin-top: 1.5rem;">
-            <h2 class="cafe-title">Pilih meja</h2>
-            <p class="page-subtitle" style="margin-bottom: 1rem;">
+        <form action="<?= e(base_url('actions/booking-process.php')) ?>" method="POST" class="form-card booking-confirmation">
+            <h2 class="cafe-title"><?= $reservationId === null ? 'Pilih meja' : 'Konfirmasi perubahan' ?></h2>
+            <p class="page-subtitle booking-summary">
                 <?= e($date) ?>, <?= e($startTime) ?> selama <?= e((string) $duration) ?> jam untuk <?= e((string) $guestCount) ?> orang.
             </p>
             <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+            <?php if ($reservationId !== null): ?>
+                <input type="hidden" name="reservation_id" value="<?= e((string) $reservationId) ?>">
+            <?php endif; ?>
             <input type="hidden" name="cafe_id" value="<?= e((string) $cafe['id']) ?>">
             <input type="hidden" name="reservation_date" value="<?= e($date) ?>">
             <input type="hidden" name="start_time" value="<?= e($startTime) ?>">
@@ -224,7 +275,7 @@ $today = date('Y-m-d');
                     <textarea id="notes" name="notes" rows="3" maxlength="500"><?= e($oldNotes) ?></textarea>
                 </div>
                 <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Konfirmasi reservasi</button>
+                    <button type="submit" class="btn btn-primary"><?= $reservationId === null ? 'Konfirmasi reservasi' : 'Simpan perubahan' ?></button>
                 </div>
             <?php endif; ?>
         </form>

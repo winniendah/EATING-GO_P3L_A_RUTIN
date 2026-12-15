@@ -3,23 +3,56 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/auth.php';
+require_once dirname(__DIR__) . '/includes/functions.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
 $currentUser = current_user();
 $isAdmin = ($currentUser['role'] ?? null) === 'admin';
+$search = trim(request_string($_GET, 'q'));
+$cityFilter = trim(request_string($_GET, 'city'));
+$page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT, [
+    'options' => ['min_range' => 1],
+]);
+$page = $page === false ? 1 : $page;
+$pageSize = 12;
+$offset = ($page - 1) * $pageSize;
+$conditions = ['status = :status'];
+$parameters = ['status' => 'aktif'];
+if ($search !== '') {
+    $conditions[] = '(name LIKE :name_search OR address LIKE :address_search OR city LIKE :city_search)';
+    $searchValue = '%' . $search . '%';
+    $parameters['name_search'] = $searchValue;
+    $parameters['address_search'] = $searchValue;
+    $parameters['city_search'] = $searchValue;
+}
+if ($cityFilter !== '') {
+    $conditions[] = 'city = :city_filter';
+    $parameters['city_filter'] = $cityFilter;
+}
+$whereSql = ' WHERE ' . implode(' AND ', $conditions);
 
 try {
+    $countStatement = $pdo->prepare('SELECT COUNT(*) FROM cafes' . $whereSql);
+    $countStatement->execute($parameters);
+    $totalCafes = (int) $countStatement->fetchColumn();
+    $totalPages = max(1, (int) ceil($totalCafes / $pageSize));
+    $page = min($page, $totalPages);
+    $offset = ($page - 1) * $pageSize;
+
     $statement = $pdo->prepare(
         'SELECT id, name, description, address, city, phone,
                 opening_time, closing_time, image_url
-         FROM cafes
-         WHERE status = :status
-         ORDER BY name ASC'
+         FROM cafes' . $whereSql . '
+         ORDER BY name ASC
+         LIMIT :page_size OFFSET :offset'
     );
-
-    $statement->execute(['status' => 'aktif']);
+    foreach ($parameters as $key => $value) {
+        $statement->bindValue(':' . $key, $value);
+    }
+    $statement->bindValue(':page_size', $pageSize, PDO::PARAM_INT);
+    $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $statement->execute();
     $cafes = $statement->fetchAll();
-
 } catch (PDOException $exception) {
     error_log('Cafe list query failed: ' . $exception->getMessage());
     throw new RuntimeException('Data kafe tidak dapat dimuat.', 0, $exception);
@@ -39,23 +72,20 @@ function formatTime(?string $time): string
     return date('H:i', strtotime($time));
 }
 
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 try {
-    $editableCafeStatement = $pdo->prepare(
-        'SELECT id, name
+    $cityStatement = $pdo->prepare(
+        'SELECT DISTINCT city
          FROM cafes
          WHERE status = :status
-         ORDER BY name ASC'
+         ORDER BY city ASC'
     );
-    $editableCafeStatement->execute(['status' => 'aktif']);
-    $editableCafes = $editableCafeStatement->fetchAll();
+    $cityStatement->execute(['status' => 'aktif']);
+    $cities = $cityStatement->fetchAll(PDO::FETCH_COLUMN);
 } catch (PDOException $exception) {
-    error_log('Editable cafe list query failed: ' . $exception->getMessage());
-    throw new RuntimeException('Data kafe untuk diperbarui tidak dapat dimuat.', 0, $exception);
+    error_log('Cafe city list query failed: ' . $exception->getMessage());
+    throw new RuntimeException('Daftar kota kafe tidak dapat dimuat.', 0, $exception);
 }
+$csrfToken = ensure_csrf_token();
 ?>
 
 <!DOCTYPE html>
@@ -86,6 +116,28 @@ try {
         <?php endif; ?>
     </div>
 
+    <form action="<?= e(appUrl('pelanggan/cafes.php')) ?>" method="GET" class="form-card form-filter">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="q">Cari nama, alamat, atau kota</label>
+                <input type="search" id="q" name="q" maxlength="100" value="<?= e($search) ?>" placeholder="Contoh: Bandung">
+            </div>
+            <div class="form-group">
+                <label for="city">Filter kota</label>
+                <select id="city" name="city">
+                    <option value="">Semua kota</option>
+                    <?php foreach ($cities as $city): ?>
+                        <option value="<?= e($city) ?>" <?= $cityFilter === $city ? 'selected' : '' ?>><?= e($city) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Cari kafe</button>
+            <a href="<?= e(appUrl('pelanggan/cafes.php')) ?>" class="btn btn-outline">Reset</a>
+        </div>
+    </form>
+
     <?php if (isset($_GET['created']) && $_GET['created'] === '1'): ?>
         <div class="alert alert-success" role="status">
             ✓ Data kafe berhasil ditambahkan!
@@ -107,7 +159,7 @@ try {
     <?php if ($cafes === []): ?>
 
         <div class="empty-state">
-            <p>Belum ada kafe aktif yang tersedia saat ini.</p>
+            <p><?= $search !== '' || $cityFilter !== '' ? 'Tidak ada kafe yang cocok dengan pencarian.' : 'Belum ada kafe aktif yang tersedia saat ini.' ?></p>
             <?php if ($isAdmin): ?>
                 <a href="<?= e(appUrl('admin/cafes/create.php')) ?>" class="btn btn-primary">+ Tambah Kafe Pertama</a>
             <?php endif; ?>
@@ -175,7 +227,7 @@ try {
 
                                 <form action="<?= e(appUrl('admin/cafes/delete.php')) ?>" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus kafe <?= e(addslashes($cafe['name'])) ?>?');">
                                     <input type="hidden" name="id" value="<?= e((string) $cafe['id']) ?>">
-                                    <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
+                                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                                     <button type="submit" class="btn btn-danger btn-sm">
                                         🗑️ Hapus
                                     </button>
@@ -190,6 +242,18 @@ try {
 
         </section>
 
+    <?php endif; ?>
+
+    <?php if ($totalPages > 1): ?>
+        <nav class="form-actions pagination" aria-label="Navigasi halaman kafe">
+            <?php if ($page > 1): ?>
+                <a class="btn btn-outline" href="<?= e(appUrl('pelanggan/cafes.php')) ?>?<?= e(http_build_query(['q' => $search, 'city' => $cityFilter, 'page' => $page - 1])) ?>">Sebelumnya</a>
+            <?php endif; ?>
+            <span>Halaman <?= e((string) $page) ?> dari <?= e((string) $totalPages) ?></span>
+            <?php if ($page < $totalPages): ?>
+                <a class="btn btn-outline" href="<?= e(appUrl('pelanggan/cafes.php')) ?>?<?= e(http_build_query(['q' => $search, 'city' => $cityFilter, 'page' => $page + 1])) ?>">Berikutnya</a>
+            <?php endif; ?>
+        </nav>
     <?php endif; ?>
 
 </main>

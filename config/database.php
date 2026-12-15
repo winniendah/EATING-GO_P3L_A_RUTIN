@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/app.php';
 
-$databaseHost = getenv('EATING_GO_DB_HOST') ?: '127.0.0.1';
-$databasePort = getenv('EATING_GO_DB_PORT') ?: '3306';
-$databaseName = getenv('EATING_GO_DB_NAME') ?: 'eating_go';
-$databaseUser = getenv('EATING_GO_DB_USER') ?: 'root';
-$databasePassword = getenv('EATING_GO_DB_PASSWORD') ?: '';
+$databaseConfig = require __DIR__ . '/database.example.php';
+$databaseHost = $databaseConfig['host'];
+$databasePort = $databaseConfig['port'];
+$databaseName = $databaseConfig['name'];
+$databaseUser = $databaseConfig['user'];
+$databasePassword = $databaseConfig['password'];
+$appEnvironment = getenv('EATING_GO_ENV') ?: 'development';
+
+if (
+    $appEnvironment === 'production' &&
+    ($databaseUser === 'root' || $databasePassword === '')
+) {
+    throw new RuntimeException('Konfigurasi database produksi harus menggunakan akun non-root dan kata sandi.');
+}
 
 $databaseDsn = sprintf(
     'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
