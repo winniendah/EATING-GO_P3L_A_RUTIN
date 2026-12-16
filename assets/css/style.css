@@ -235,6 +235,13 @@ textarea:focus-visible {
     padding: 0.4rem 0.8rem;
 }
 
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+    transform: none;
+    box-shadow: none;
+}
+
 /* Alerts */
 .alert {
     padding: 1rem 1.25rem;
@@ -288,9 +295,228 @@ textarea:focus-visible {
     border-color: var(--accent);
 }
 
+.cafe-hero {
+    position: relative;
+    display: grid;
+    min-height: 300px;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: center;
+    gap: 1.5rem;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    padding: clamp(1.75rem, 4vw, 3.25rem);
+    border: 1px solid rgba(230, 220, 213, 0.9);
+    border-radius: 24px;
+    background:
+        radial-gradient(ellipse at 82% 18%, rgba(255, 255, 255, 0.72), transparent 18rem),
+        linear-gradient(115deg, #f8eee7 0%, #f5e8df 55%, #ecd8ca 100%);
+    box-shadow: var(--shadow-sm);
+}
+
+.cafe-hero::after {
+    position: absolute;
+    right: -5rem;
+    bottom: -11rem;
+    width: 25rem;
+    height: 25rem;
+    border: 1px solid rgba(141, 91, 76, 0.12);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.cafe-hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 700px;
+}
+
+.cafe-page-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+    color: var(--primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.cafe-hero-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 4px rgba(141, 91, 76, 0.12);
+}
+
+.cafe-eyebrow-divider {
+    color: var(--accent);
+}
+
+.cafe-hero .page-title {
+    max-width: 15ch;
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    line-height: 1.08;
+}
+
+.cafe-hero .page-title span {
+    display: block;
+    color: var(--primary);
+}
+
+.cafe-hero .page-subtitle {
+    margin-top: 0.8rem;
+    font-size: 1rem;
+}
+
+.cafe-hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.4rem;
+}
+
+.cafe-hero-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--secondary);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.cafe-hero-note span {
+    color: var(--primary);
+}
+
+.cafe-hero-visual {
+    position: relative;
+    display: grid;
+    min-height: 230px;
+    place-items: center;
+}
+
+.cafe-hero-orbit {
+    position: absolute;
+    border: 1px solid rgba(141, 91, 76, 0.2);
+    border-radius: 50%;
+}
+
+.cafe-hero-orbit-one {
+    width: 220px;
+    height: 220px;
+}
+
+.cafe-hero-orbit-two {
+    width: 164px;
+    height: 164px;
+    border-style: dashed;
+}
+
+.cafe-hero-cup {
+    display: grid;
+    width: 116px;
+    height: 116px;
+    place-items: center;
+    border: 1px solid rgba(141, 91, 76, 0.12);
+    border-radius: 34px;
+    background: rgba(255, 255, 255, 0.76);
+    box-shadow: 0 18px 40px rgba(89, 58, 46, 0.15);
+    font-size: 3.6rem;
+    transform: rotate(-8deg);
+}
+
+.cafe-hero-sticker {
+    position: absolute;
+    right: -0.5rem;
+    bottom: 0.35rem;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid rgba(230, 220, 213, 0.85);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.88);
+    box-shadow: var(--shadow-sm);
+    color: var(--secondary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    transform: rotate(4deg);
+}
+
+.cafe-hero-spark {
+    position: absolute;
+    color: var(--primary);
+    font-size: 1.15rem;
+}
+
+.cafe-hero-spark-one {
+    top: 0.8rem;
+    right: 2rem;
+}
+
+.cafe-hero-spark-two {
+    bottom: 2rem;
+    left: 1.1rem;
+    font-size: 0.8rem;
+}
+
+.cafe-filter {
+    display: grid;
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+    padding: clamp(1.1rem, 3vw, 1.5rem);
+}
+
+.cafe-filter-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(200px, 0.8fr);
+    gap: 1rem;
+}
+
+.cafe-filter-fields .form-group {
+    margin-bottom: 0;
+}
+
+.cafe-filter-actions {
+    display: flex;
+    gap: 0.6rem;
+    padding-bottom: 0;
+}
+
+.cafe-results {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0.75rem 0 1rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.cafe-results strong {
+    color: var(--text-main);
+    font-size: 1rem;
+}
+
+.cafe-results span {
+    margin-left: 0.25rem;
+}
+
+.cafe-list-card {
+    min-width: 0;
+}
+
+.cafe-list-card:hover {
+    transform: translateY(-3px);
+}
+
 .cafe-image-wrapper {
     width: 100%;
-    height: 190px;
+    height: 210px;
     background-color: #EDE4DE;
     overflow: hidden;
     position: relative;
@@ -323,6 +549,38 @@ textarea:focus-visible {
     font-size: 0.85rem;
     color: var(--text-muted);
     margin-top: 0.35rem;
+}
+
+.cafe-list-card .cafe-body {
+    min-height: 310px;
+}
+
+.cafe-list-card .cafe-title {
+    display: -webkit-box;
+    overflow: hidden;
+    min-height: 1.6em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+}
+
+.cafe-list-card .cafe-desc {
+    display: -webkit-box;
+    overflow: hidden;
+    min-height: 4.1em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
+.cafe-list-card .cafe-info {
+    min-height: 5.2rem;
+}
+
+.cafe-list-card .cafe-primary-actions {
+    margin-top: auto;
+}
+
+.cafe-list-card .cafe-actions .btn {
+    flex: 1 1 auto;
 }
 
 .cafe-body {
@@ -540,6 +798,67 @@ textarea:focus-visible {
 
     .cafe-grid {
         grid-template-columns: 1fr;
+    }
+
+    .cafe-hero {
+        min-height: 0;
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 1.5rem;
+    }
+
+    .cafe-hero .page-title {
+        max-width: 13ch;
+        font-size: clamp(1.9rem, 8vw, 2.5rem);
+    }
+
+    .cafe-hero-visual {
+        position: absolute;
+        top: 0.5rem;
+        right: -4.5rem;
+        width: 170px;
+        min-height: 170px;
+        opacity: 0.22;
+    }
+
+    .cafe-hero-orbit-one {
+        width: 150px;
+        height: 150px;
+    }
+
+    .cafe-hero-orbit-two {
+        width: 112px;
+        height: 112px;
+    }
+
+    .cafe-hero-cup {
+        width: 78px;
+        height: 78px;
+        border-radius: 24px;
+        font-size: 2.4rem;
+    }
+
+    .cafe-hero-sticker {
+        display: none;
+    }
+
+    .cafe-hero-actions {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+
+    .cafe-filter {
+        grid-template-columns: 1fr;
+    }
+
+    .cafe-filter-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .cafe-filter-actions {
+        border-top: 1px solid var(--border-color);
+        padding-top: 1rem;
     }
 
     .cafe-actions {
@@ -1109,6 +1428,202 @@ input[type="radio"] {
     font-weight: 700;
 }
 
+.login-layout {
+    display: grid;
+    width: min(100%, 1120px);
+    max-width: none;
+    min-height: min(76vh, 760px);
+    grid-template-columns: minmax(0, 0.95fr) minmax(380px, 0.9fr);
+    align-items: center;
+    gap: clamp(2rem, 6vw, 5rem);
+    padding-top: clamp(2rem, 5vw, 4rem);
+    padding-bottom: clamp(2rem, 5vw, 4rem);
+}
+
+.login-intro {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    border: 1px solid rgba(230, 220, 213, 0.8);
+    border-radius: 28px;
+    background:
+        radial-gradient(circle at 85% 12%, rgba(255, 255, 255, 0.72), transparent 13rem),
+        linear-gradient(145deg, #f8eee7 0%, #f2e3d9 55%, #ead3c5 100%);
+}
+
+.login-intro::after {
+    position: absolute;
+    right: -5rem;
+    bottom: -7rem;
+    width: 18rem;
+    height: 18rem;
+    border: 1px solid rgba(141, 91, 76, 0.12);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.login-kicker,
+.login-card-eyebrow {
+    color: var(--primary);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.login-illustration {
+    position: relative;
+    display: grid;
+    width: min(100%, 290px);
+    aspect-ratio: 1.25;
+    place-items: center;
+    margin: 1.1rem auto 1.25rem;
+}
+
+.login-orbit {
+    position: absolute;
+    display: block;
+    border: 1px solid rgba(141, 91, 76, 0.18);
+    border-radius: 50%;
+}
+
+.login-orbit-one {
+    width: 78%;
+    height: 78%;
+}
+
+.login-orbit-two {
+    width: 58%;
+    height: 58%;
+    border-style: dashed;
+    border-color: rgba(141, 91, 76, 0.24);
+}
+
+.login-cup {
+    display: grid;
+    width: 112px;
+    height: 112px;
+    place-items: center;
+    border: 1px solid rgba(141, 91, 76, 0.15);
+    border-radius: 32px;
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 18px 40px rgba(89, 58, 46, 0.14);
+    font-size: 3.5rem;
+    transform: rotate(-7deg);
+}
+
+.login-spark {
+    position: absolute;
+    color: var(--primary);
+    font-size: 1.2rem;
+}
+
+.login-spark-one {
+    top: 20%;
+    right: 18%;
+}
+
+.login-spark-two {
+    bottom: 20%;
+    left: 18%;
+    font-size: 0.9rem;
+}
+
+.login-heading {
+    position: relative;
+    z-index: 1;
+    margin-bottom: 0.8rem;
+    font-size: clamp(1.8rem, 3.3vw, 2.65rem);
+    line-height: 1.13;
+    letter-spacing: -0.035em;
+}
+
+.login-heading span {
+    display: block;
+    color: var(--primary);
+}
+
+.login-description {
+    position: relative;
+    z-index: 1;
+    max-width: 40ch;
+    color: var(--text-muted);
+    line-height: 1.7;
+}
+
+.login-benefits {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 0.65rem;
+    margin-top: 1.35rem;
+    list-style: none;
+}
+
+.login-benefits li {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--secondary);
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.login-benefits li::before {
+    display: grid;
+    width: 1.35rem;
+    height: 1.35rem;
+    flex: 0 0 1.35rem;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--primary);
+    content: "✓";
+    font-size: 0.72rem;
+}
+
+.login-card {
+    max-width: 500px;
+    justify-self: center;
+    padding: clamp(1.6rem, 4vw, 2.5rem);
+}
+
+.login-card-eyebrow {
+    margin-bottom: 0.7rem;
+    letter-spacing: 0.09em;
+}
+
+.login-card .auth-title {
+    font-size: clamp(1.55rem, 2.7vw, 1.9rem);
+}
+
+.login-card .auth-copy {
+    margin-bottom: 1.25rem;
+}
+
+.login-card .auth-helper {
+    margin: 0 0 1.4rem;
+    padding: 0.75rem 0.9rem;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: #fcf8f5;
+    line-height: 1.5;
+}
+
+.login-card .form-group {
+    margin-bottom: 1.1rem;
+}
+
+.login-card .form-control {
+    min-height: 48px;
+}
+
+.login-card .btn-block {
+    min-height: 48px;
+    margin-top: 0.3rem;
+}
+
 .empty-state {
     margin: 1rem 0;
     border-style: dashed;
@@ -1141,6 +1656,14 @@ input[type="radio"] {
         flex: 1 1 auto;
     }
 
+    .cafe-filter {
+        grid-template-columns: 1fr;
+    }
+
+    .cafe-filter-fields {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    }
+
     .seat-edit-form {
         grid-template-columns: 1fr;
     }
@@ -1158,6 +1681,34 @@ input[type="radio"] {
     .profile-image-empty {
         min-height: 170px;
     }
+
+    .login-layout {
+        max-width: 560px;
+        min-height: 0;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .login-intro {
+        padding: 1.5rem;
+        border-radius: var(--radius-lg);
+    }
+
+    .login-illustration {
+        width: 180px;
+        margin: 0.5rem auto;
+    }
+
+    .login-cup {
+        width: 76px;
+        height: 76px;
+        border-radius: 24px;
+        font-size: 2.6rem;
+    }
+
+    .login-card {
+        width: 100%;
+    }
 }
 
 @media (max-width: 420px) {
@@ -1170,11 +1721,15 @@ input[type="radio"] {
         align-items: flex-start;
     }
 
-    .auth-layout {
-        min-height: 0;
+    .login-intro {
+        padding: 1.25rem;
     }
 
-    .auth-card {
+    .login-illustration {
+        display: none;
+    }
+
+    .login-card {
         padding: 1.25rem;
     }
 }

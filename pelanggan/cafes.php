@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/auth.php';
+require_login();
 require_once dirname(__DIR__) . '/includes/functions.php';
 require_once dirname(__DIR__) . '/config/database.php';
 
@@ -86,6 +87,7 @@ try {
     throw new RuntimeException('Daftar kota kafe tidak dapat dimuat.', 0, $exception);
 }
 $csrfToken = ensure_csrf_token();
+$styleVersion = (string) filemtime(dirname(__DIR__) . '/assets/css/style.css');
 ?>
 
 <!DOCTYPE html>
@@ -94,7 +96,7 @@ $csrfToken = ensure_csrf_token();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Daftar Kafe - Eating Go</title>
-    <link rel="stylesheet" href="<?= e(appUrl('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(appUrl('assets/css/style.css?v=' . $styleVersion)) ?>">
 </head>
 <body>
 
@@ -102,25 +104,35 @@ $csrfToken = ensure_csrf_token();
 
 <main class="container">
 
-    <div class="page-header">
-        <div>
-            <h1 class="page-title">Daftar Kafe</h1>
-            <p class="page-subtitle">Jelajahi dan temukan tempat nongkrong terbaik di Eating Go</p>
-        </div>
-        <?php if ($isAdmin): ?>
-            <div>
-                <a href="<?= e(appUrl('admin/cafes/create.php')) ?>" class="btn btn-primary">
-                    + Tambah Kafe
-                </a>
+    <section class="cafe-hero" aria-labelledby="cafe-hero-title">
+        <div class="cafe-hero-content">
+            <p class="cafe-page-eyebrow"><span class="cafe-hero-dot"></span> EATING GO <span class="cafe-eyebrow-divider">/</span> JELAJAHI KAFE</p>
+            <h1 id="cafe-hero-title" class="page-title">Temukan kafe untuk <span>momen terbaikmu</span></h1>
+            <p class="page-subtitle">Pilih suasana, temukan tempat favorit, lalu nikmati waktu bersama.</p>
+            <div class="cafe-hero-actions">
+                <span class="cafe-hero-note"><span aria-hidden="true">✦</span> Cari tempat yang cocok untuk ceritamu</span>
+                <?php if ($isAdmin): ?>
+                    <a href="<?= e(appUrl('admin/cafes/create.php')) ?>" class="btn btn-primary">
+                        + Tambah Kafe
+                    </a>
+                <?php endif; ?>
             </div>
-        <?php endif; ?>
-    </div>
+        </div>
+        <div class="cafe-hero-visual" aria-hidden="true">
+            <span class="cafe-hero-orbit cafe-hero-orbit-one"></span>
+            <span class="cafe-hero-orbit cafe-hero-orbit-two"></span>
+            <span class="cafe-hero-cup">☕</span>
+            <span class="cafe-hero-sticker">Tempat nyaman<br>cerita menyenangkan</span>
+            <span class="cafe-hero-spark cafe-hero-spark-one">✦</span>
+            <span class="cafe-hero-spark cafe-hero-spark-two">✦</span>
+        </div>
+    </section>
 
-    <form action="<?= e(appUrl('pelanggan/cafes.php')) ?>" method="GET" class="form-card form-filter">
-        <div class="form-row">
+    <form action="<?= e(appUrl('pelanggan/cafes.php')) ?>" method="GET" class="form-card cafe-filter">
+        <div class="cafe-filter-fields">
             <div class="form-group">
-                <label for="q">Cari nama, alamat, atau kota</label>
-                <input type="search" id="q" name="q" maxlength="100" value="<?= e($search) ?>" placeholder="Contoh: Bandung">
+                <label for="q">Cari kafe</label>
+                <input type="search" id="q" name="q" maxlength="100" value="<?= e($search) ?>" placeholder="Nama kafe, alamat, atau kota">
             </div>
             <div class="form-group">
                 <label for="city">Filter kota</label>
@@ -132,11 +144,23 @@ $csrfToken = ensure_csrf_token();
                 </select>
             </div>
         </div>
-        <div class="form-actions">
+        <div class="cafe-filter-actions">
             <button type="submit" class="btn btn-primary">Cari kafe</button>
             <a href="<?= e(appUrl('pelanggan/cafes.php')) ?>" class="btn btn-outline">Reset</a>
         </div>
     </form>
+
+    <div class="cafe-results" aria-live="polite">
+        <p>
+            <strong><?= e((string) $totalCafes) ?></strong>
+            kafe ditemukan
+            <?php if ($search !== '' || $cityFilter !== ''): ?>
+                <span>sesuai pencarian Anda</span>
+            <?php else: ?>
+                <span>siap untuk dijelajahi</span>
+            <?php endif; ?>
+        </p>
+    </div>
 
     <?php if (isset($_GET['created']) && $_GET['created'] === '1'): ?>
         <div class="alert alert-success" role="status">
@@ -171,7 +195,7 @@ $csrfToken = ensure_csrf_token();
 
             <?php foreach ($cafes as $cafe): ?>
 
-                <article class="cafe-card">
+                <article class="cafe-card cafe-list-card">
 
                     <div class="cafe-image-wrapper">
                         <?php if (!empty($cafe['image_url'])): ?>
@@ -184,7 +208,7 @@ $csrfToken = ensure_csrf_token();
                         <?php else: ?>
                             <div class="cafe-image-placeholder">
                                 ☕
-                                <span>No Image</span>
+                                <span>Foto belum tersedia</span>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -213,7 +237,7 @@ $csrfToken = ensure_csrf_token();
                             <?php endif; ?>
                         </div>
 
-                        <div class="cafe-actions">
+                        <div class="cafe-actions cafe-primary-actions">
                             <a href="<?= e(base_url('pelanggan/cafe-detail.php')) ?>?id=<?= e((string) $cafe['id']) ?>" class="btn btn-primary btn-sm">
                                 Detail kafe &amp; reservasi
                             </a>
