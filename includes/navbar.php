@@ -18,7 +18,7 @@ $csrfToken = ensure_csrf_token();
         </a>
 
         <ul class="nav-links">
-            <?php if ($role !== 'karyawan'): ?>
+            <?php if ($currentUser !== null && $role !== 'karyawan'): ?>
                 <li>
                     <a href="<?= htmlspecialchars(appUrl('pelanggan/cafes.php'), ENT_QUOTES, 'UTF-8') ?>" class="nav-link">Daftar Kafe</a>
                 </li>

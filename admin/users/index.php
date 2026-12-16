@@ -127,6 +127,14 @@ $currentUser = current_user();
                                         <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
                                         <button type="submit" class="btn btn-danger btn-sm">🗑️ Hapus</button>
                                     </form>
+                                <?php else: ?>
+                                    <button
+                                        type="button"
+                                        class="btn btn-danger btn-sm"
+                                        disabled
+                                        title="Anda tidak dapat menghapus akun yang sedang login."
+                                        aria-label="Hapus akun sendiri tidak tersedia"
+                                    >🗑️ Hapus</button>
                                 <?php endif; ?>
                                 </div>
                             </td>
