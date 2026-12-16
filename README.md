@@ -38,6 +38,12 @@ Koneksi lokal menggunakan nilai bawaan di `config/database.example.php`. Untuk p
 
 Setelah mengambil pembaruan skema, jalankan kembali `database\schema.sql`; perintah `CREATE TABLE IF NOT EXISTS` menambahkan tabel baru tanpa mengimpor ulang data contoh.
 
+## Deployment dengan Docker
+
+Docker Compose menjalankan aplikasi PHP/Apache dari `dockerfile` dan MySQL 8.0 sebagai layanan terpisah. Salin `.env.example` menjadi `.env` (PowerShell: `Copy-Item .env.example .env`), lalu ganti kedua nilai kata sandi dengan nilai acak yang kuat dan berbeda. Jalankan `docker compose up -d --build`, kemudian buka `http://localhost:8080` (atau port yang diatur melalui `APP_PORT`).
+
+Pada inisialisasi pertama, MySQL membuat skema dari `database/schema.sql` dan mengisi data kafe serta meja dari `database/deployment_seed.sql`. Volume `eating_go_db` menyimpan data; skrip inisialisasi tidak dijalankan ulang pada volume yang sudah berisi database. Daftarkan akun melalui aplikasi, lalu jadikan admin pertama lewat database: jalankan `docker compose exec db mysql -uroot -p eating_go` dan eksekusi `UPDATE users SET role = 'admin' WHERE email = 'email-akun-anda';`. Jangan gunakan `database/sample_data.sql` pada deployment publik karena file tersebut membuat akun contoh dengan kata sandi bersama.
+
 
 Untuk pemeriksaan sintaks PHP, jalankan `powershell -ExecutionPolicy Bypass -File tests\smoke.ps1 -PhpPath "D:\laragon\bin\php\php-8.1.10-Win32-vs16-x64\php.exe"`.
 

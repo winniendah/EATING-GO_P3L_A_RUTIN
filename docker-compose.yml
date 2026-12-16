@@ -1,0 +1,39 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: dockerfile
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      EATING_GO_ENV: production
+      EATING_GO_DB_HOST: db
+      EATING_GO_DB_PORT: 3306
+      EATING_GO_DB_NAME: eating_go
+      EATING_GO_DB_USER: ${EATING_GO_DB_USER:?Set EATING_GO_DB_USER in .env}
+      EATING_GO_DB_PASSWORD: ${EATING_GO_DB_PASSWORD:?Set EATING_GO_DB_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: eating_go
+      MYSQL_USER: ${EATING_GO_DB_USER:?Set EATING_GO_DB_USER in .env}
+      MYSQL_PASSWORD: ${EATING_GO_DB_PASSWORD:?Set EATING_GO_DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${EATING_GO_DB_ROOT_PASSWORD:?Set EATING_GO_DB_ROOT_PASSWORD in .env}
+    volumes:
+      - eating_go_db:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/deployment_seed.sql:/docker-entrypoint-initdb.d/02-deployment-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  eating_go_db:

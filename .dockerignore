@@ -1,0 +1,9 @@
+.env
+.env.example
+.git
+.gitignore
+README.md
+database
+docs
+docker-compose.yml
+tests
